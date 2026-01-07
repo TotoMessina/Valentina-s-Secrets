@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentina's Secrets - Premium Library Tracking</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Supabase & Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Leaflet (Maps) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Auth View -->
+        <section id="auth-view" class="view active">
+            <div class="auth-container">
+                <div class="auth-card">
+                    <h1 class="brand-title">Valentina's Secrets</h1>
+                    <p class="brand-subtitle">Tu vida en libros.</p>
+
+                    <div class="auth-form-container">
+                        <form id="login-form">
+                            <div class="input-group">
+                                <i class="fa-solid fa-envelope"></i>
+                                <input type="email" id="email" placeholder="Correo electrónico" required>
+                            </div>
+                            <div class="input-group">
+                                <i class="fa-solid fa-lock"></i>
+                                <input type="password" id="password" placeholder="Contraseña" required>
+                            </div>
+                            <button type="submit" class="btn-primary">Iniciar Sesión</button>
+                        </form>
+                        <p class="auth-switch">¿No tienes cuenta? <a href="#" id="show-register">Regístrate</a></p>
+                    </div>
+
+                    <div class="auth-form-container hidden" id="register-container">
+                        <form id="register-form">
+                            <div class="input-group">
+                                <i class="fa-solid fa-user"></i>
+                                <input type="text" id="reg-username" placeholder="Nombre de usuario" required>
+                            </div>
+                            <div class="input-group">
+                                <i class="fa-solid fa-envelope"></i>
+                                <input type="email" id="reg-email" placeholder="Correo electrónico" required>
+                            </div>
+                            <div class="input-group">
+                                <i class="fa-solid fa-lock"></i>
+                                <input type="password" id="reg-password" placeholder="Contraseña" required>
+                            </div>
+                            <button type="submit" class="btn-primary">Crear Cuenta</button>
+                        </form>
+                        <p class="auth-switch">¿Ya tienes cuenta? <a href="#" id="show-login">Inicia Sesión</a></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main App Layout (Sidebar + Content) -->
+        <div id="main-layout" class="layout hidden">
+            <nav class="sidebar">
+                <div class="sidebar-header">
+                    <h2 class="logo">Valentina's Secrets</h2>
+                </div>
+                <ul class="nav-links">
+                    <li data-view="dashboard" class="active"><i class="fa-solid fa-chart-pie"></i> Dashboard</li>
+                    <li data-view="library"><i class="fa-solid fa-book-open"></i> Mi Biblioteca</li>
+                    <li data-view="journal"><i class="fa-solid fa-pen-fancy"></i> Diario</li>
+                    <li data-view="map"><i class="fa-solid fa-earth-americas"></i> Mapamundi</li>
+                    <li data-view="search"><i class="fa-solid fa-magnifying-glass"></i> Explorar</li>
+                    <li data-view="profile"><i class="fa-solid fa-user"></i> Perfil</li>
+                </ul>
+                <div class="sidebar-footer">
+                    <button id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+                </div>
+            </nav>
+
+            <main class="content-area">
+                <!-- Dashboard View -->
+                <section id="dashboard-view" class="main-view active">
+                    <header class="view-header">
+                        <h1>Hola, <span id="user-greeting">Lector</span></h1>
+                        <p class="date-display">Tu resumen literario</p>
+                    </header>
+
+                    <!-- KPI Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fa-solid fa-book"></i></div>
+                            <div class="stat-info">
+                                <h3>Libros Leídos</h3>
+                                <div class="stat-value" id="stat-books-read">0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fa-solid fa-file-lines"></i></div>
+                            <div class="stat-info">
+                                <h3>Páginas</h3>
+                                <div class="stat-value" id="stat-pages">0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fa-solid fa-coins"></i></div>
+                            <div class="stat-info">
+                                <h3>Inversión</h3>
+                                <div class="stat-value" id="stat-cost">$0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fa-solid fa-star"></i></div>
+                            <div class="stat-info">
+                                <h3>Promedio</h3>
+                                <div class="stat-value" id="stat-avg-rating">0.0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="charts-container">
+                        <!-- Reading DNA (Radar Name/Genre) -->
+                        <div class="chart-card">
+                            <h3>ADN del Gusto (Autores)</h3>
+                            <canvas id="chart-dna"></canvas>
+                        </div>
+
+                        <!-- Monthly Activity (Bar) -->
+                        <div class="chart-card">
+                            <h3>Actividad Mensual</h3>
+                            <canvas id="chart-activity"></canvas>
+                        </div>
+
+                        <!-- Yearly Progress (Bar) -->
+                        <div class="chart-card">
+                            <h3>Progreso Anual</h3>
+                            <canvas id="chart-years"></canvas>
+                        </div>
+
+                        <!-- Rating Distribution (Bar/Line) -->
+                        <div class="chart-card wide">
+                            <h3>Curva de Crítica (Votos)</h3>
+                            <canvas id="chart-ratings"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Search View -->
+                <section id="search-view" class="main-view hidden">
+                    <header class="view-header">
+                        <h1>Explorar Libros</h1>
+                    </header>
+
+                    <!-- Mood Discovery -->
+                    <div class="mood-container">
+                        <h3>¿Qué tienes ganas de leer?</h3>
+                        <div class="mood-grid">
+                            <button class="mood-card" data-query="subject:thriller">
+                                <span class="mood-emoji">🕵️‍♀️</span>
+                                <span class="mood-label">Thriller</span>
+                            </button>
+                            <button class="mood-card" data-query="subject:romance first_publish_year:[1800 TO 1950]">
+                                <span class="mood-emoji">💘</span>
+                                <span class="mood-label">Romance Clásico</span>
+                            </button>
+                            <button class="mood-card"
+                                data-query="subject:science_fiction first_publish_year:[1980 TO 1989]">
+                                <span class="mood-emoji">👽</span>
+                                <span class="mood-label">Sci-Fi 80s</span>
+                            </button>
+                            <button class="mood-card" data-query="subject:fantasy_fiction">
+                                <span class="mood-emoji">🐉</span>
+                                <span class="mood-label">Fantasía Épica</span>
+                            </button>
+                            <button class="mood-card" data-query="subject:humor">
+                                <span class="mood-emoji">🤣</span>
+                                <span class="mood-label">Comedia</span>
+                            </button>
+                            <button class="mood-card" data-query="subject:history">
+                                <span class="mood-emoji">📜</span>
+                                <span class="mood-label">Historia</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="search-bar-container">
+                        <input type="text" id="book-search-input" placeholder="Busca por título, autor o categoria...">
+                        <button id="search-btn" class="btn-icon"><i class="fa-solid fa-magnifying-glass"></i></button>
+                    </div>
+                    <div class="results-grid" id="search-results">
+                        <!-- JS populated -->
+                    </div>
+                </section>
+
+                <!-- Library View -->
+                <section id="library-view" class="main-view hidden">
+                    <header class="view-header">
+                        <h1>Mi Biblioteca</h1>
+                        <div class="filters">
+                            <button class="filter-btn active" data-filter="all">Todos</button>
+                            <button class="filter-btn" data-filter="reading">Leyendo</button>
+                            <button class="filter-btn" data-filter="tbr">Por Leer</button>
+                            <button class="filter-btn" data-filter="read">Leídos</button>
+                            <button id="shuffle-btn" class="btn-icon" title="Elegir al azar (Shuffle)"
+                                style="margin-left: 10px; background: var(--accent-secondary); border-radius: 50%; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;"><i
+                                    class="fa-solid fa-shuffle"></i></button>
+                        </div>
+                    </header>
+                    <div class="library-grid" id="library-grid">
+                        <!-- JS populated -->
+                        <div class="empty-state">Tu biblioteca está vacía. ¡Agrega libros desde Explorar!</div>
+                    </div>
+        </div>
+        </section>
+
+        <!-- Journal View -->
+        <section id="journal-view" class="main-view hidden">
+            <header class="view-header">
+                <h1>Mi Diario</h1>
+                <!-- Optional: Filters for journal (Year, Month) could go here later -->
+            </header>
+            <div class="journal-feed" id="journal-feed">
+                <!-- JS populated -->
+                <div class="empty-state">No has registrado lecturas aún.</div>
+            </div>
+        </section>
+
+        <!-- Profile View -->
+        <section id="profile-view" class="main-view hidden">
+            <header class="view-header">
+                <h1>Mi Perfil</h1>
+            </header>
+            <div class="profile-container"
+                style="max-width: 600px; margin: 0 auto; text-align: center; padding-top: 40px;">
+                <div class="profile-avatar"
+                    style="width: 120px; height: 120px; background: var(--accent-primary); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white;">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <h2 id="profile-name" style="margin-bottom: 5px;">Usuario</h2>
+                <p id="profile-email" style="color: var(--text-secondary); margin-bottom: 30px;">
+                    email@example.com</p>
+
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 40px;">
+                    <div class="stat-card" style="justify-content: center; flex-direction: column; text-align: center;">
+                        <h3>Miembro Desde</h3>
+                        <div class="stat-value" id="profile-joined" style="font-size: 1.2rem;">2024</div>
+                    </div>
+                    <div class="stat-card" style="justify-content: center; flex-direction: column; text-align: center;">
+                        <h3>Género Favorito</h3>
+                        <div class="stat-value" id="profile-fave-genre" style="font-size: 1.2rem;">-</div>
+                    </div>
+                </div>
+
+                <!-- <button class="btn-primary" style="background: var(--bg-card); border: 1px solid var(--accent-primary);">Editar Perfil</button> -->
+            </div>
+        </section>
+        </main>
+    </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="book-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="book-details-layout">
+                <img src="" alt="Cover" id="modal-cover" class="modal-cover">
+                <div class="modal-info">
+                    <h2 id="modal-title">Title</h2>
+                    <h4 id="modal-author">Author</h4>
+                    <p id="modal-desc">Description...</p>
+                    <div class="modal-meta">
+                        <span id="modal-pages">0 pgs</span> • <span id="modal-year">Year</span>
+                    </div>
+
+                    <div class="modal-actions">
+                        <select id="modal-status-select">
+                            <option value="tbr">Por leer</option>
+                            <option value="reading">Leyendo</option>
+                            <option value="read">Leído</option>
+                            <option value="wishlist">Para Comprar</option>
+                            <option value="dropped">Abandonado</option>
+                        </select>
+                        <button id="add-to-lib-btn" class="btn-primary">Guardar en Biblioteca</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log Session Modal -->
+    <div id="log-session-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="close-log-modal">&times;</span>
+            <h2>Registrar Lectura</h2>
+            <form id="log-session-form">
+                <input type="hidden" id="log-book-id">
+
+                <div class="form-row">
+                    <label>Calificación (0-10)</label>
+                    <input type="number" id="log-rating" min="0" max="10" step="0.1" required>
+                </div>
+
+                <div class="form-row">
+                    <label>Formato</label>
+                    <select id="log-format">
+                        <option value="paper">Papel</option>
+                        <option value="ebook">Ebook</option>
+                        <option value="audiobook">Audiobook</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label>Compañía</label>
+                    <select id="log-company">
+                        <option value="solo">Solo</option>
+                        <option value="partner">Pareja</option>
+                        <option value="group">Grupo</option>
+                        <option value="family">Familia</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label>Costo ($)</label>
+                    <input type="number" id="log-cost" min="0" step="0.01" placeholder="0.00">
+                </div>
+
+                <div class="form-row">
+                    <label>Fecha Inicio</label>
+                    <input type="date" id="log-start-date">
+                </div>
+
+                <div class="form-row">
+                    <label>Fecha Fin</label>
+                    <input type="date" id="log-finish-date" required>
+                </div>
+
+                <div class="form-row">
+                    <label>Notas</label>
+                    <textarea id="log-notes" rows="3" placeholder="Notas privadas..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary">Guardar Sesión</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/stats.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
